@@ -12,6 +12,7 @@ Ratchet & Clank 2.
 | Strafing | RC2's strafing, backwards walk and side flips, and RC2's quicker speeding up and slowing down. | Hold L2 or R2 |
 | Clank's thruster dash | Clank makes Ratchet's Thruster-Pack long jump: wings and jets out, lying flat, breaking crates, bouncing off walls. | As Clank: hold R1, push the stick, press X |
 | Weapon levels | Weapons collect experience from the enemies they kill and reach a second level once: the game's own gold version where there is one, three rockets a shot for the R.Y.N.O., twice the damage for the Visibomb Gun, Walloper and Drone Device. The Taunter collects what the enemies it lured are worth; at level 2 a lured enemy that reaches Ratchet stands stunned until it is hit or a few seconds pass. A bar in the weapon display shows the experience; a level-up fills the weapon up and comes with a message, a flash, a burst of gold and rising gold smoke from the weapon; level 2 weapons are gold in Ratchet's hand, have a gold icon and a "Gold" name, and draw bolts in. | Kill enemies with the weapon in hand |
+| Size Matters armor | The armor sets of Ratchet & Clank: Size Matters, on an Armor page of the pause menu. Source only, no ready patch file. | See [Size Matters armor](#size-matters-armor) |
 | Co-op Clank | Player 2 is Clank: he leaves Ratchet's back, flies with him, zaps, rams and ground-pounds. With nobody on the second pad, the Clank Zapper on the pause menu makes him fight on his own. | See [Co-op Clank](#co-op-clank) |
 
 Everything was made and tested on RPCS3 under Linux. It has not been tried on a console.
@@ -91,12 +92,49 @@ For online play, run the game on one PC and share it with Parsec or the like.
 - He stays on Ratchet's back during Clank's own sections, Giant Clank's sections and the game's
   scenes.
 
+## Size Matters armor
+
+This branch (`armor`) adds the armor of Ratchet & Clank: Size Matters to Ratchet, with an **Armor**
+button on the pause menu.
+
+- Seven armors: Wildfire, Crystallix, Electroshock, Sludge, Mega-Bomb, Hyperborean and Chameleon,
+  each as helmet, body, gloves and boots. Any mix works.
+- On the Armor page, up and down pick the piece, left and right change it, Cross puts the whole
+  set on. What Ratchet wears is kept in the save.
+- The pieces protect Ratchet as in Size Matters, and full sets have their powers and effects,
+  including the six combined sets (Fire-Bomb, Shock Crystal, Wildburst, Triple Wave, Ice II,
+  Stalker). Shardblast, which Size Matters only describes, is added as a 14th set.
+
+**There is no ready patch file for the armor.** `patch.py` and the files in `patches/` do not
+contain it, so you have to build it from source. You need:
+
+- the packages, the decrypted executable and Ratchet & Clank 2's data as under
+  [Building from source](#building-from-source) (`build.py` assembles all mods, so it asks for
+  RC2's data even for the armor alone),
+- RC1's own data, the folder `rc1/ps3data` next to the executable (it is there on the Trilogy disc
+  and in the PSN version),
+- a disc image (.iso) of your own **Ratchet & Clank: Size Matters for the PS2, Europe/Australia**
+  (SCES-55019).
+
+```
+SM_ISO=/path/to/SizeMatters.iso RC1_ELF=/path/to/EBOOT.elf .venv/bin/python build.py --mods armor
+```
+
+That writes `build/EBOOT.elf`. Leave out `--mods armor` for all mods together, and add `--install`
+to copy the result over RPCS3's `EBOOT.BIN` (the file there is kept once as `EBOOT.BIN.bak`). The
+models, textures and icons are read from your disc image while building, so the built file contains
+game data: keep it to yourself. `mods/armor/cover.bin` is not game data: it holds one byte for each
+triangle of Ratchet's model and each armor, saying which pieces hide that triangle.
+
+The armor was made and tested on RPCS3 only, not on a console.
+
 ## What is in here
 
 - `patch.py`: the patcher. Plain Python, no packages needed.
 - `rc2data.py`: takes the RC2 data two mods use from your copy of RC2 (patch.py and build.py
   use it).
-- `patches/`: one patch file per mod (`boxbreaker`, `chargeboots`, `strafing`, `clank`,
+- `smdata.py`: takes the Size Matters armor's data from your disc image (`build.py` uses it).
+- `patches/`: one patch file per mod except the armor (`boxbreaker`, `chargeboots`, `strafing`, `clank`,
   `weaponlevels`); the bolt crank boost is part of the Charge Boots. They contain the mods'
   own code only, no game data.
 - `mods/`: the source of the mods, one file or folder each, with what the mod does and where
@@ -146,8 +184,8 @@ game instruction, `build.py` and the patcher chain them.
 
 ## Licence
 
-The code in this repository (the patcher, `build.py`, `rc2data.py`, `mods/` and the tools) is
+The code in this repository (the patcher, `build.py`, `rc2data.py`, `smdata.py`, `mods/` and the tools) is
 under the Apache License 2.0, see `LICENSE`. This repository contains no data of the games:
-the patch files hold the mods' own code, and what two mods use of Ratchet & Clank 2 is taken
-from the player's own copy when patching. Ratchet & Clank is a trademark of Sony Interactive
+the patch files hold the mods' own code, and what the mods use of Ratchet & Clank 2 and Size
+Matters is taken from the player's own copies when patching or building. Ratchet & Clank is a trademark of Sony Interactive
 Entertainment; this project is not affiliated with Sony or Insomniac Games.

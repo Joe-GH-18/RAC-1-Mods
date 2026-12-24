@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 # paths of this machine (see tools/ppu.py and tools/trace.py)
 rc1_elf.path
+sm_iso.path
 rpcs3.path
 # editor leftovers
 .~lock.*

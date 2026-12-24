@@ -39,6 +39,7 @@ target through RPCS3_EBOOT.
 """
 import argparse
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -325,8 +326,8 @@ def main():
     units, patches = build(args, elf)
     chosen = [patch for patch in patches if patch.name in args.mods]
     try:
-        out = patcher.link(elf.data, chosen, rc2_source(), rc2_source("rc1"))
-        patcher.link(elf.data, patches, rc2_source(), rc2_source("rc1"))   # the patch files must go together as well
+        out = patcher.link(elf.data, chosen, rc2_source(), rc2_source("rc1"), rc2_source("sm"))
+        patcher.link(elf.data, patches, rc2_source(), rc2_source("rc1"), rc2_source("sm"))   # the patch files must go together as well
     except ValueError as error:
         sys.exit(str(error))
     if undo(out, elf.data, patches) != elf.data:
@@ -343,6 +344,11 @@ def main():
     print(f"cave: {end - CAVE_START} of {SEG_END - CAVE_START} bytes used")
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    # where each mod's embedded data and constants landed, for live tools (tools/peek.py scripts)
+    with open(os.path.join(os.path.dirname(os.path.abspath(args.out)), "addresses.json"), "w") as f:
+        json.dump({unit.name: {"data": {name: hex(a) for name, a in unit.addr.items()}, "code": hex(unit.base),
+                               "pool": hex(unit.pool_addr), "pool_offsets": {k: hex(v) for k, v in unit.offsets.items()}}
+                   for unit in units.values()}, f, indent=1)
     with open(args.out, "wb") as f:
         f.write(out)
     print(f"wrote {args.out} with " + (", ".join(patch.title for patch in chosen) or "no mods"))

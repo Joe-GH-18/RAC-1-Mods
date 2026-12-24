@@ -129,6 +129,9 @@ class Patch:
     def needs_rc1(self):
         return any(rc2data.game(fill[1]) == "rc1" for fill in self.fills)
 
+    def needs_sm(self):
+        return any(rc2data.game(fill[1]) == "sm" for fill in self.fills)
+
     def applied(self, data):
         """Is this mod in the executable? (Its slots are compared as they are: they are linked;
         so is the RC2 data, which comes from the player's copy.)"""
@@ -146,9 +149,10 @@ class Patch:
         return True
 
 
-def link(source, patches, rc2=None, rc1=None):
+def link(source, patches, rc2=None, rc1=None, sm=None):
     """The unmodified executable with these mods in it. rc2: RC2's data (rc2data.Rc2), needed
-    by the mods that use it; rc1 likewise RC1's own data."""
+    by the mods that use it; rc1 likewise RC1's own data, sm the Size Matters disc image
+    (smdata.SmIso)."""
     patches = sorted(patches, key=lambda patch: patch.order)
     out = bytearray(source)
     out.extend(bytes(max([len(out)] + [patch.size for patch in patches]) - len(out)))
@@ -185,9 +189,11 @@ def link(source, patches, rc2=None, rc1=None):
             raise ValueError(f"{patch.title} needs data of Ratchet & Clank 2 (see --rc2)")
         if patch.needs_rc1() and rc1 is None:
             raise ValueError(f"{patch.title} needs RC1's own data (see --rc1)")
+        if patch.needs_sm() and sm is None:
+            raise ValueError(f"{patch.title} needs the disc image of Ratchet & Clank: Size Matters for the PS2 (see --sm)")
         for offset, name, args, size, sha256 in patch.fills:
             try:
-                piece = rc2data.extract(rc1 if rc2data.game(name) == "rc1" else rc2, name, args, sha256)
+                piece = rc2data.extract({"rc1": rc1, "sm": sm}.get(rc2data.game(name), rc2), name, args, sha256)
             except rc2data.Missing as error:
                 raise ValueError(str(error))
             if len(piece) != size:
