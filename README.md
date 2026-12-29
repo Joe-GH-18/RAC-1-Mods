@@ -4,6 +4,24 @@ Mods for the first Ratchet & Clank in its PS3 HD version (**NPEA00385**, the Eur
 also the first game on the European Trilogy disc). Most of them bring over mechanics from
 Ratchet & Clank 2.
 
+**Download:** the zip on the [newest release](../../releases/latest). Install steps: [Patching the game](#patching-the-game), or the
+[video guide](https://www.youtube.com/watch?v=FPXuF6PraIQ).
+
+| ![Golden Clank, bought with all 40 gold bolts](docs/images/goldenclank-ride.jpg) | ![Co-op Clank: Player 2 flies beside Ratchet](docs/images/coop-train.jpg) |
+|---|---|
+| Golden Clank, bought with all 40 gold bolts | Co-op Clank: Player 2 flies beside Ratchet |
+
+| ![Weapon levels: a level 2 weapon against Drek](docs/images/weaponlevels-gold.jpg) | ![Golden Clank against Drek](docs/images/goldenclank-drek.jpg) |
+|---|---|
+| Weapon levels: a level 2 weapon against Drek | Golden Clank against Drek |
+
+| ![Strafing around Drek's robots](docs/images/strafing-drek.jpg) | ![Charge Boots](docs/images/chargeboots.jpg) |
+|---|---|
+| Strafing around Drek's robots | Charge Boots |
+
+Videos: [Charge Boots and Box Breaker](https://www.youtube.com/watch?v=LuFbO9jl1jE), [Clank's dash](https://www.youtube.com/watch?v=dIVSotUPpyw), [Strafing](https://www.youtube.com/watch?v=57EwdtyJQCE),
+[Weapon levels](https://www.youtube.com/watch?v=xbJ8rXMvoO8), [Golden Clank](https://www.youtube.com/watch?v=dLaxxnAyuPM), [Co-op Clank](https://www.youtube.com/watch?v=apCcVZSC4k8)
+
 | Mod | What it does | Controls |
 |---|---|---|
 | Box Breaker | The hyper-strike breaks every crate within 14 units, with RC2's screen shake; the bolts fly to Ratchet. | Jump, then Square |
@@ -12,9 +30,12 @@ Ratchet & Clank 2.
 | Strafing | RC2's strafing, backwards walk and side flips, and RC2's quicker speeding up and slowing down. | Hold L2 or R2 |
 | Clank's thruster dash | Clank makes Ratchet's Thruster-Pack long jump: wings and jets out, lying flat, breaking crates, bouncing off walls. | As Clank: hold R1, push the stick, press X |
 | Weapon levels | Weapons collect experience from the enemies they kill and reach a second level once: the game's own gold version where there is one, three rockets a shot for the R.Y.N.O., twice the damage for the Visibomb Gun, Walloper and Drone Device. The Taunter collects what the enemies it lured are worth; at level 2 a lured enemy that reaches Ratchet stands stunned until it is hit or a few seconds pass. A bar in the weapon display shows the experience; a level-up fills the weapon up and comes with a message, a flash, a burst of gold and rising gold smoke from the weapon; level 2 weapons are gold in Ratchet's hand, have a gold icon and a "Gold" name, and draw bolts in. | Kill enemies with the weapon in hand |
+| Golden Clank | Sold for all 40 gold bolts in the gold weapons rooms (Novalis and the Gemlik Base). Clank and his packs are gold from then on, and Giant Clank mode can be switched on in any level. | L3 + R3 switches Giant Clank mode; Square, Circle and Triangle are his |
 | Co-op Clank | Player 2 is Clank: he leaves Ratchet's back, flies with him, zaps, rams and ground-pounds. With nobody on the second pad, the Clank Zapper on the pause menu makes him fight on his own. | See [Co-op Clank](#co-op-clank) |
 
 Everything was made and tested on RPCS3 under Linux. It has not been tried on a console.
+
+The armor sets of Size Matters are on the [`armor` branch](../../tree/armor), as source code only.
 
 ## Patching the game
 
@@ -97,7 +118,7 @@ For online play, run the game on one PC and share it with Parsec or the like.
 - `rc2data.py`: takes the RC2 data two mods use from your copy of RC2 (patch.py and build.py
   use it).
 - `patches/`: one patch file per mod (`boxbreaker`, `chargeboots`, `strafing`, `clank`,
-  `weaponlevels`); the bolt crank boost is part of the Charge Boots. They contain the mods'
+  `weaponlevels`, `goldenclank`, `coop`); the bolt crank boost is part of the Charge Boots. They contain the mods'
   own code only, no game data.
 - `mods/`: the source of the mods, one file or folder each, with what the mod does and where
   its numbers come from at the top. `game.py` holds what they share (the game's functions and
