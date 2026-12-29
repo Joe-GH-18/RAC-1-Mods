@@ -95,7 +95,15 @@ For online play, run the game on one PC and share it with Parsec or the like.
 ## Size Matters armor
 
 This branch (`armor`) adds the armor of Ratchet & Clank: Size Matters to Ratchet, with an **Armor**
-button on the pause menu.
+button on the pause menu. [Video](https://www.youtube.com/watch?v=51kwhFtvou4)
+
+| ![Crystallix: the Hyper Strike raises crystals](docs/images/armor-crystallix.jpg) | ![Ice II: the Hyper Strike freezes every enemy around him](docs/images/armor-ice.jpg) |
+|---|---|
+| Crystallix: the Hyper Strike raises crystals | Ice II: the Hyper Strike freezes every enemy around him |
+
+![Wildfire](docs/images/armor-wildfire.jpg)
+
+Wildfire: a wrench hit sets enemies on fire.
 
 - Seven armors: Wildfire, Crystallix, Electroshock, Sludge, Mega-Bomb, Hyperborean and Chameleon,
   each as helmet, body, gloves and boots. Any mix works.
