@@ -194,11 +194,16 @@ SEG_END = 0x700000
 # Golden Clank, read by Co-op Clank (0 without Golden Clank): +0x358 GC_MODE: its mode is on
 #   (written each frame), +0x35c GC_MINI: Player 2's mini Giant Clank is on (its switch with
 #   Player 2 in), +0x360 GC_MODEL: Giant Clank's installed model (0 = not yet); +0x36c..+0x380 spare
+# Size Matters armor (mods/armor): +0x380 the set worn per slot (6 bytes: helmet, torso, left and
+#   right glove, left and right foot; 0 = none, 1..7 a set), +0x388 the same as last built into
+#   Ratchet's mesh, +0x38e that build is valid, +0x38f the default was put on, +0x390 its memory
+#   in the main heap (0 = not installed), +0x394 its pixels in the graphics heap, +0x398 Ratchet's
+#   mesh it was built into, +0x39c the gear mobys it hid (count), +0x3a0 their list (8), +0x3c0 test input: buttons held, +0x3c4 reads they count as pressed, +0x3c8 Goodies unlocked (the menu's own flag, kept), +0x3cc the armor's protection (float), +0x3d0 its set (byte, 1..13), +0x3d4 the damage let through not yet taken (float), +0x3d8 / +0x3dc test triggers of the powers (a moby / a hyper-strike)
 STATE = 0x1606320
 COOP_OUT, COOP_P2, COOP_PAD = 0x340, 0x344, 0x34C
 COOP_HELD, COOP_PRESSED, GC_MODE = 0x350, 0x354, 0x358
 GC_MINI, GC_MODEL, COOP_FIRE, COOP_MINI_MOBY = 0x35C, 0x360, 0x364, 0x368
-STATE_END = 0x16066A0
+STATE_END = 0x1606700
 
 # Data: what a mod embeds is loaded through the ELF's three unused PT_LOAD entries (program
 # header index, address). Each takes the data of all mods one after the other, 16-byte aligned:

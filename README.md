@@ -20,7 +20,8 @@ Ratchet & Clank 2.
 | Strafing around Drek's robots | Charge Boots |
 
 Videos: [Charge Boots and Box Breaker](https://www.youtube.com/watch?v=LuFbO9jl1jE), [Clank's dash](https://www.youtube.com/watch?v=dIVSotUPpyw), [Strafing](https://www.youtube.com/watch?v=57EwdtyJQCE),
-[Weapon levels](https://www.youtube.com/watch?v=xbJ8rXMvoO8), [Golden Clank](https://www.youtube.com/watch?v=dLaxxnAyuPM), [Co-op Clank](https://www.youtube.com/watch?v=apCcVZSC4k8)
+[Weapon levels](https://www.youtube.com/watch?v=xbJ8rXMvoO8), [Golden Clank](https://www.youtube.com/watch?v=dLaxxnAyuPM), [Co-op Clank](https://www.youtube.com/watch?v=apCcVZSC4k8),
+[Size Matters armor](https://www.youtube.com/watch?v=51kwhFtvou4)
 
 | Mod | What it does | Controls |
 |---|---|---|
@@ -31,25 +32,27 @@ Videos: [Charge Boots and Box Breaker](https://www.youtube.com/watch?v=LuFbO9jl1
 | Clank's thruster dash | Clank makes Ratchet's Thruster-Pack long jump: wings and jets out, lying flat, breaking crates, bouncing off walls. | As Clank: hold R1, push the stick, press X |
 | Weapon levels | Weapons collect experience from the enemies they kill and reach a second level once: the game's own gold version where there is one, three rockets a shot for the R.Y.N.O., twice the damage for the Visibomb Gun, Walloper and Drone Device. The Taunter collects what the enemies it lured are worth; at level 2 a lured enemy that reaches Ratchet stands stunned until it is hit or a few seconds pass. A bar in the weapon display shows the experience; a level-up fills the weapon up and comes with a message, a flash, a burst of gold and rising gold smoke from the weapon; level 2 weapons are gold in Ratchet's hand, have a gold icon and a "Gold" name, and draw bolts in. | Kill enemies with the weapon in hand |
 | Golden Clank | Sold for all 40 gold bolts in the gold weapons rooms (Novalis and the Gemlik Base). Clank and his packs are gold from then on, and Giant Clank mode can be switched on in any level. | L3 + R3 switches Giant Clank mode; Square, Circle and Triangle are his |
+| Size Matters armor | The armor sets of Ratchet & Clank: Size Matters, on an Armor page of the pause menu, with their powers. | See [Size Matters armor](#size-matters-armor) |
 | Co-op Clank | Player 2 is Clank: he leaves Ratchet's back, flies with him, zaps, rams and ground-pounds. With nobody on the second pad, the Clank Zapper on the pause menu makes him fight on his own. | See [Co-op Clank](#co-op-clank) |
 
 Everything was made and tested on RPCS3 under Linux. It has not been tried on a console.
 
-The armor sets of Size Matters are on the [`armor` branch](../../tree/armor), as source code only.
-
 ## Patching the game
 
 You need Python 3 and the game's **decrypted** executable. The Charge Boots and Strafing also
-need **Ratchet & Clank 2's game data** from your own copy (see below); the other mods do not.
+need **Ratchet & Clank 2's game data** from your own copy, and the armor your own **Size Matters
+disc image** (see below); the other mods do not.
 
 1. In RPCS3 choose *Utilities > Decrypt PS3 Binaries* and pick the game's
    `dev_hdd0/game/NPEA00385/USRDIR/EBOOT.BIN`. RPCS3 writes `EBOOT.elf` next to it.
    (With the Trilogy disc, `PS3_GAME/USRDIR/RC1.ppu.self` decrypts to the same file.)
-2. Run the patcher and answer its three questions:
+2. Run the patcher and answer its questions:
 
    ```
    python patch.py
    ```
+
+   On Windows you can double-click `patch.bat` instead.
 
    It lists the executables it finds in RPCS3's game folder and in the current folder, says
    which of them can be patched, and asks which one to use; you can also type or drag in the
@@ -68,6 +71,16 @@ change your choice later, run the patcher again on the patched file: it recognis
 mods and starts again from the unmodified executable next to it (RPCS3's `EBOOT.elf`, or the
 copy it kept as `.bak`).
 
+### The Size Matters disc image (armor)
+
+The armor's models, textures and icons are made from your own **Ratchet & Clank: Size Matters for
+the PS2, Europe/Australia** (SCES-55019), as an `.iso`. Put it next to `patch.py` or in your
+Downloads folder and the patcher finds it. Otherwise it asks for it, or take
+`--sm /path/to/SizeMatters.iso`. Without it, the armor is left out. RC1's own data is needed too:
+the folder `rc1/ps3data`, which is already next to the game's executable.
+
+The patched file contains data from your disc, so keep it to yourself.
+
 ### Ratchet & Clank 2's data (Charge Boots, Strafing)
 
 These two mods use RC2's charge and backwards-walk animations, its charge sounds and its
@@ -75,7 +88,7 @@ Charge Boots model. None of that is in this repository: the patcher takes it fro
 RC2, the folder `rc2/ps3data` of the Trilogy disc (in `PS3_GAME/USRDIR`, next to
 `RC1.ppu.self`), and checks it against checksums. It finds that folder by itself when the
 executable you patch sits in the same `USRDIR`; otherwise it asks for the folder, or take
-`--rc2 /path/to/rc2/ps3data`. Without RC2's data the patcher offers the other three mods.
+`--rc2 /path/to/rc2/ps3data`. Without RC2's data the patcher offers the other mods.
 
 The patcher only accepts the one executable it was made for (it compares checksums), so a
 wrong file, or one modified by something else, is refused instead of broken.
@@ -112,13 +125,42 @@ For online play, run the game on one PC and share it with Parsec or the like.
 - He stays on Ratchet's back during Clank's own sections, Giant Clank's sections and the game's
   scenes.
 
+## Size Matters armor
+
+Ratchet wears the armor of Ratchet & Clank: Size Matters, chosen with an **Armor** button on the
+pause menu. [Video](https://www.youtube.com/watch?v=51kwhFtvou4)
+
+| ![Crystallix: the Hyper Strike raises crystals](docs/images/armor-crystallix.jpg) | ![Ice II: the Hyper Strike freezes every enemy around him](docs/images/armor-ice.jpg) |
+|---|---|
+| Crystallix: the Hyper Strike raises crystals | Ice II: the Hyper Strike freezes every enemy around him |
+
+![Wildfire](docs/images/armor-wildfire.jpg)
+
+Wildfire: a wrench hit sets enemies on fire.
+
+- Seven armors: Wildfire, Crystallix, Electroshock, Sludge, Mega-Bomb, Hyperborean and Chameleon,
+  each as helmet, body, gloves and boots. Any mix works.
+- On the Armor page, up and down pick the piece, left and right change it, Cross puts the whole
+  set on. What Ratchet wears is kept in the save.
+- The pieces protect Ratchet as in Size Matters, and full sets have their powers and effects,
+  including the six combined sets (Fire-Bomb, Shock Crystal, Wildburst, Triple Wave, Ice II,
+  Stalker). Shardblast, which Size Matters only describes, is added as a 14th set.
+
+`mods/armor/cover.bin` is not game data: it holds one byte for each triangle of Ratchet's model and
+each armor, saying which pieces hide that triangle. To build the armor from source, also set
+`SM_ISO=/path/to/SizeMatters.iso` (see [Building from source](#building-from-source)).
+
+The armor was made and tested on RPCS3 only, not on a console.
+
 ## What is in here
 
 - `patch.py`: the patcher. Plain Python, no packages needed.
 - `rc2data.py`: takes the RC2 data two mods use from your copy of RC2 (patch.py and build.py
   use it).
+- `smdata.py`: takes the Size Matters armor's data from your disc image (patch.py and build.py
+  use it).
 - `patches/`: one patch file per mod (`boxbreaker`, `chargeboots`, `strafing`, `clank`,
-  `weaponlevels`, `goldenclank`, `coop`); the bolt crank boost is part of the Charge Boots. They contain the mods'
+  `weaponlevels`, `goldenclank`, `coop`, `armor`); the bolt crank boost is part of the Charge Boots. They contain the mods'
   own code only, no game data.
 - `mods/`: the source of the mods, one file or folder each, with what the mod does and where
   its numbers come from at the top. `game.py` holds what they share (the game's functions and
@@ -167,8 +209,8 @@ game instruction, `build.py` and the patcher chain them.
 
 ## Licence
 
-The code in this repository (the patcher, `build.py`, `rc2data.py`, `mods/` and the tools) is
+The code in this repository (the patcher, `build.py`, `rc2data.py`, `smdata.py`, `mods/` and the tools) is
 under the Apache License 2.0, see `LICENSE`. This repository contains no data of the games:
-the patch files hold the mods' own code, and what two mods use of Ratchet & Clank 2 is taken
-from the player's own copy when patching. Ratchet & Clank is a trademark of Sony Interactive
+the patch files hold the mods' own code, and what the mods use of Ratchet & Clank 2 and Size
+Matters is taken from the player's own copies when patching or building. Ratchet & Clank is a trademark of Sony Interactive
 Entertainment; this project is not affiliated with Sony or Insomniac Games.

@@ -713,13 +713,25 @@ RC1_EXTRACTS = {"level_model", "level_textures", "level_pixels", "giant_model", 
                 "giant_sounds", "level_animation", "level_sound_bank"}
 
 
+try:                                    # the Size Matters armor's extracts (smdata.py, the same folder)
+    import smdata
+except ImportError:                     # pragma: no cover - patch.py without smdata.py
+    smdata = None
+SM_EXTRACTS = set(smdata.EXTRACTS) if smdata else set()
+
+
 def game(name):
-    """The game an extract is taken from: "rc1" or "rc2"."""
-    return "rc1" if name in RC1_EXTRACTS else "rc2"
+    """The game an extract is taken from: "rc1", "rc2" or "sm" (Size Matters, smdata.py)."""
+    return "sm" if name in SM_EXTRACTS else "rc1" if name in RC1_EXTRACTS else "rc2"
 
 
 def extract(rc2, name, args, sha256=None):
-    """One extract, checked against its hash when one is given."""
+    """One extract, checked against its hash when one is given (rc2: the data of the extract's game)."""
+    if name in SM_EXTRACTS:
+        try:
+            return smdata.extract(rc2, name, args, sha256)
+        except smdata.Missing as error:
+            raise Missing(str(error))
     try:
         data = EXTRACTS[name](rc2, *args)
     except (struct.error, ValueError, IndexError, KeyError) as error:

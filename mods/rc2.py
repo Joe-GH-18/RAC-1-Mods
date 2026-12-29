@@ -19,7 +19,19 @@ _sources = {}
 
 
 def source(game="rc2"):
-    """A game's data folder of this machine (RC2's, or RC1's own)."""
+    """A game's data folder of this machine (RC2's, or RC1's own), or for "sm" the Size Matters
+    disc image (the environment variable SM_ISO, the first line of sm_iso.path next to build.py,
+    or an ISO of the right size next to the RC1 executable)."""
+    if game == "sm" and game not in _sources:
+        import smdata
+        from ppu import RC1_ELF, _local                     # tools/ppu.py
+        path = os.environ.get("SM_ISO") or _local("sm_iso.path", "") or smdata.find(RC1_ELF)
+        if not path:
+            sys.exit("Size Matters' disc image is not known: set SM_ISO or write its path into sm_iso.path")
+        try:
+            _sources[game] = smdata.SmIso(path, source("rc1"))
+        except smdata.Missing as error:
+            sys.exit(str(error))
     if game not in _sources:
         from ppu import RC1_ELF                             # tools/ppu.py
         folder = os.environ.get(f"{game.upper()}_DATA") or rc2data.find(RC1_ELF, game)

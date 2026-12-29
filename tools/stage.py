@@ -16,6 +16,12 @@ Needs the game started under tools/trace.py (tools/ingame.py --restart does that
                        the mod's debug camera (VIEW) around him, or the game's camera back
   rec NAME [SECONDS]   film the game window at 60 fps with the game's sound to
                        build/video/raw/NAME-NN.mkv; Ctrl+C (or SECONDS) stops
+  orbit [--rec NAME] [--hold S] [--lead S] [--distance D] [--height H] [--pitch P] [--turns N]
+                       Size Matters armor showcase: the debug camera circles Ratchet at an even
+                       speed while the armor changes through the seven sets (none for --lead
+                       seconds first, then each set for --hold); what he wore before comes back
+                       at the end. Without --rec it is a dry run for framing; with it, the take is
+                       filmed as by 'rec' and the swap times go to NAME-NN.json beside the video.
   where                level, place and state now
 
 The spots are kept in build/stage/spots.json, the saves' backup in build/stage/savedata.
@@ -228,7 +234,8 @@ def mark(name):
     print(f"{name}: {LEVELS[level]} ({x:.1f}, {y:.1f}, {z:.1f})")
 
 
-def rec(name, seconds):
+def rec_command(name, seconds=None):
+    """The ffmpeg command filming the game window to build/video/raw/NAME-NN.mkv, and that path."""
     win = window()
     if not win:
         sys.exit("no game window")
@@ -244,6 +251,11 @@ def rec(name, seconds):
            "-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "16", "-pix_fmt", "yuv420p",
            "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2", "-c:a", "aac", "-b:a", "256k"]
     cmd += (["-t", str(seconds)] if seconds else []) + [out]
+    return cmd, out
+
+
+def rec(name, seconds):
+    cmd, out = rec_command(name, seconds)
     print(f"recording {out}" + (f" for {seconds} s" if seconds else ", Ctrl+C stops"))
     proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL)
     try:
@@ -252,6 +264,118 @@ def rec(name, seconds):
         proc.send_signal(signal.SIGINT)
         proc.wait()
     print(f"saved {out}")
+
+
+# Size Matters armor (mods/armor): the state block's +0x380 holds the set worn per slot (helmet, torso,
+# left and right glove, left and right foot; 0 none, 1..7 as mods.armor.SETS), and the mod rebuilds his
+# mesh in the frame after it changes. The showcase goes up the sets' protection (Wildfire 28% ... Chameleon
+# 96%), the order the video introduces them in.
+ARMOR_EQUIP = 0x1606320 + 0x380
+ARMOR_IDS = {"Wildfire": 1, "Crystallix": 2, "Electroshock": 3, "Sludge": 4, "Mega-Bomb": 5,
+             "Hyperborean": 6, "Chameleon": 7}
+ORBIT_SETS = ("Wildfire", "Sludge", "Crystallix", "Electroshock", "Mega-Bomb", "Hyperborean", "Chameleon")
+CMD, CMD_OUT = os.path.join(ROOT, "build", "cmd"), os.path.join(ROOT, "build", "cmd.out")
+
+
+def quick_write(*pairs):
+    """write() without a process per call: the orbit writes the camera's turn a few hundred times a
+    second, so it moves on every game frame instead of in 20 Hz steps (peek.py polls at 50 ms)."""
+    try:
+        os.remove(CMD_OUT)
+    except FileNotFoundError:
+        pass
+    with open(CMD + ".tmp", "w") as f:
+        f.write("".join(f"w {addr:x} {data.hex()}\n" for addr, data in pairs))
+    os.replace(CMD + ".tmp", CMD)
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline:
+        try:
+            if open(CMD_OUT).read().endswith("done\n"):
+                return
+        except FileNotFoundError:
+            pass
+        time.sleep(0.001)
+    sys.exit("no answer from tools/trace.py during the orbit")
+
+
+def orbit(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog="stage.py orbit")
+    ap.add_argument("--rec", metavar="NAME", help="film the take to build/video/raw/NAME-NN.mkv")
+    ap.add_argument("--hold", type=float, default=1.5, help="seconds per set (default 1.5)")
+    ap.add_argument("--lead", type=float, default=1.0, help="seconds without armor first (default 1.0; 0 skips)")
+    ap.add_argument("--turns", type=float, default=1.0, help="times round him over the whole take (default 1)")
+    ap.add_argument("--start", default="front", choices=sorted(VIEWS), help="where the camera starts (default front)")
+    ap.add_argument("--distance", type=float, default=4.0, help="camera distance (default 4.0, untested: try a dry run)")
+    ap.add_argument("--height", type=float, default=1.0, help="the point looked at, above his feet (default 1.0)")
+    ap.add_argument("--pitch", type=float, default=0.12, help="radians; positive looks up at him (default 0.12)")
+    ap.add_argument("--sets", default=",".join(ORBIT_SETS), help="the order (default: up the protection)")
+    a = ap.parse_args(argv)
+    sets = [s.strip() for s in a.sets.split(",")]
+    for s in sets:
+        if s not in ARMOR_IDS:
+            sys.exit(f"unknown set '{s}' (sets: {', '.join(ARMOR_IDS)})")
+    at = giant() + __import__("mods.goldenclank", fromlist=["G_VIEW"]).G_VIEW
+    worn = read(ARMOR_EQUIP, 6)
+    total = a.lead + a.hold * len(sets)
+    start = VIEWS[a.start]
+    # gc_view feeds turn + his yaw (hero +0x98) to the game's COS/SIN (0x5e8078/0x5e8128), which are only
+    # right within about +-4.5 rad (measured 2026-11-11: cos 6.5 gave 0.30, cos 8.5 gave -28.9; the
+    # camera's rows stopped being unit length and the first take rolled and smeared into streaks). So
+    # the sum is kept in [-pi, pi): his yaw read once (he stands still) and taken off again.
+    yaw = struct.unpack(">f", read(FACING + 8, 4))[0]
+
+    def turn(t):
+        world = start + yaw + 2 * math.pi * a.turns * t / total
+        return (world + math.pi) % (2 * math.pi) - math.pi - yaw
+
+    def equip(i):
+        return bytes(6) if i < 0 else bytes([ARMOR_IDS[sets[i]]] * 6)
+
+    write(ARMOR_EQUIP, equip(-1 if a.lead > 0 else 0))
+    write(at + 4, struct.pack(">5f", a.distance, math.cos(a.pitch), math.sin(a.pitch), turn(0), a.height))
+    write(at, struct.pack(">I", 1))
+    proc, out, rec_start = None, None, None
+    if a.rec:
+        cmd, out = rec_command(a.rec)
+        rec_start = time.monotonic()
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL)
+        time.sleep(1.0)                     # pre-roll: ffmpeg is filming before anything moves
+    print(f"orbit: {total:.1f} s, {a.turns:g} turn(s), sets {', '.join(sets)}" + (f" -> {out}" if out else " (dry run)"))
+    swaps, shown = [], -1 if a.lead > 0 else 0
+    t0 = time.monotonic()
+    offset = (t0 - rec_start) if rec_start else 0.0
+    swaps.append({"set": "none" if shown < 0 else sets[0], "at": round(offset, 2)})
+    try:
+        while True:
+            t = time.monotonic() - t0
+            if t >= total:
+                break
+            i = min(int((t - a.lead) // a.hold), len(sets) - 1) if t >= a.lead else -1
+            pairs = [(at + 0x10, struct.pack(">f", turn(t)))]
+            if i != shown:
+                shown = i
+                pairs.append((ARMOR_EQUIP, equip(i)))
+                swaps.append({"set": sets[i], "at": round(offset + t, 2)})
+                print(f"  {offset + t:6.2f} s  {sets[i]}")
+            quick_write(*pairs)
+        quick_write((at + 0x10, struct.pack(">f", turn(total))))
+        if proc:
+            time.sleep(0.5)                 # post-roll on the last set, still
+    finally:
+        if proc:
+            proc.send_signal(signal.SIGINT)
+            proc.wait()
+        write(at, struct.pack(">I", 0))
+        write(ARMOR_EQUIP, worn)
+    if out:
+        side = os.path.splitext(out)[0] + ".json"
+        json.dump({"video": os.path.basename(out), "total": total, "hold": a.hold, "lead": a.lead,
+                   "note": "'at' is seconds into the video, from the clock: about 0.1-0.3 s early or late, "
+                           "check the swap frames with frames.py --around before timing tags to them",
+                   "swaps": swaps}, open(side, "w"), indent=1)
+        print(f"saved {out}\n      {side}")
+    print("camera and armor as before")
 
 
 def where():
@@ -287,6 +411,8 @@ def main():
         view(rest[0], float(rest[1]) if len(rest) > 1 else None)
     elif cmd == "rec":
         rec(rest[0], float(rest[1]) if len(rest) > 1 else None)
+    elif cmd == "orbit":
+        orbit(rest)
     elif cmd == "where":
         where()
     else:

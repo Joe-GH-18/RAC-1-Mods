@@ -68,7 +68,8 @@ def find_guest(root):
 
 
 def main():
-    proc = subprocess.Popen([RPCS3, GAME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    extra = os.environ.get("RPCS3_ARGS", "").split()          # e.g. "--no-gui --input-config Armor" (tools/ingame.py --own-pad)
+    proc = subprocess.Popen([RPCS3, *extra, GAME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     found = None
     while proc.poll() is None and not found:
         time.sleep(1)

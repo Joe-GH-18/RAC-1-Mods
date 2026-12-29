@@ -11,6 +11,7 @@
     --mods boxbreaker,clank            only these mods (default without questions: all of them)
     --rc2 FOLDER                       Ratchet & Clank 2's data, if it is not found by itself
     --rc1 FOLDER                       RC1's own data (rc1/ps3data), if it is not found by itself
+    --sm ISO                           the Size Matters (PS2) disc image, if it is not found by itself
 
 The file has to be the game's decrypted executable: the EBOOT.elf that RPCS3 writes with
 Utilities > Decrypt PS3 Binaries from the game's USRDIR/EBOOT.BIN, or RC1.ppu.elf decrypted
@@ -24,6 +25,8 @@ own RC2, the folder rc2/ps3data next to RC1 in the Trilogy's USRDIR (found by it
 executable, or given with --rc2), and checked by its hash. Without it, those mods are left out.
 Golden Clank moves Giant Clank's model from two of RC1's levels to all of them: it is taken in
 the same way from RC1's own data, rc1/ps3data next to the executable (--rc1 otherwise).
+The Size Matters armor is made from the player's own Ratchet & Clank: Size Matters disc image
+(PS2, Europe/Australia; smdata.py). Without it, the armor is left out.
 
 Needs nothing but Python 3 (and rc2data.py next to this file). Each mod is one patch file in
 patches/, which build.py writes (--export); see README.md.
@@ -41,6 +44,7 @@ import zlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 import rc2data  # noqa: E402
+import smdata  # noqa: E402
 
 MAGIC = b"BBRC1\x03"
 GAME = "NPEA00385"
@@ -129,6 +133,9 @@ class Patch:
     def needs_rc1(self):
         return any(rc2data.game(fill[1]) == "rc1" for fill in self.fills)
 
+    def needs_sm(self):
+        return any(rc2data.game(fill[1]) == "sm" for fill in self.fills)
+
     def applied(self, data):
         """Is this mod in the executable? (Its slots are compared as they are: they are linked;
         so is the RC2 data, which comes from the player's copy.)"""
@@ -146,9 +153,10 @@ class Patch:
         return True
 
 
-def link(source, patches, rc2=None, rc1=None):
+def link(source, patches, rc2=None, rc1=None, sm=None):
     """The unmodified executable with these mods in it. rc2: RC2's data (rc2data.Rc2), needed
-    by the mods that use it; rc1 likewise RC1's own data."""
+    by the mods that use it; rc1 likewise RC1's own data, sm the Size Matters disc image
+    (smdata.SmIso)."""
     patches = sorted(patches, key=lambda patch: patch.order)
     out = bytearray(source)
     out.extend(bytes(max([len(out)] + [patch.size for patch in patches]) - len(out)))
@@ -185,9 +193,11 @@ def link(source, patches, rc2=None, rc1=None):
             raise ValueError(f"{patch.title} needs data of Ratchet & Clank 2 (see --rc2)")
         if patch.needs_rc1() and rc1 is None:
             raise ValueError(f"{patch.title} needs RC1's own data (see --rc1)")
+        if patch.needs_sm() and sm is None:
+            raise ValueError(f"{patch.title} needs the disc image of Ratchet & Clank: Size Matters for the PS2 (see --sm)")
         for offset, name, args, size, sha256 in patch.fills:
             try:
-                piece = rc2data.extract(rc1 if rc2data.game(name) == "rc1" else rc2, name, args, sha256)
+                piece = rc2data.extract({"rc1": rc1, "sm": sm}.get(rc2data.game(name), rc2), name, args, sha256)
             except rc2data.Missing as error:
                 raise ValueError(str(error))
             if len(piece) != size:
@@ -314,7 +324,8 @@ def named_mods(names, patches):
 
 def list_mods(patches):
     for number, patch in enumerate(patches, 1):
-        needs = " - needs Ratchet & Clank 2's data" if patch.needs_rc2() else " - needs RC1's rc1/ps3data folder" if patch.needs_rc1() else ""
+        needs = (" - needs Ratchet & Clank 2's data" if patch.needs_rc2() else " - needs your Size Matters disc image" if patch.needs_sm()
+                 else " - needs RC1's rc1/ps3data folder" if patch.needs_rc1() else "")
         print(f"  [{number}] {patch.title} ({patch.name}){needs}\n      {patch.about}")
 
 
@@ -355,6 +366,48 @@ def find_rc1(source, given):
         if given:
             sys.exit(str(error))
         return None
+
+
+def iso_near(source):
+    """A Size Matters disc image next to the executable or this script, in the current folder or in
+    the Downloads folder (known by its size), or None."""
+    for folder in (os.path.dirname(source), ROOT, os.getcwd(), os.path.expanduser("~/Downloads")):
+        for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.[iI][sS][oO]"))):
+            if os.path.getsize(path) == smdata.ISO_SIZE:
+                return path
+    return None
+
+
+def open_sm(path, rc1):
+    """The disc image at path, checked. Another version of the game has another size."""
+    sm = smdata.SmIso(path, rc1)
+    if os.path.getsize(path) != smdata.ISO_SIZE:
+        raise smdata.Missing(f"{path}: not the European/Australian disc image of Size Matters")
+    return sm
+
+
+def find_sm(source, given, rc1, interactive):
+    """The Size Matters disc image: the one given, one lying near, or one typed in.
+    -> smdata.SmIso, or None to go without it."""
+    path = clean(given) if given else iso_near(source)
+    if path:
+        try:
+            return open_sm(path, rc1)
+        except smdata.Missing as error:
+            if given:
+                sys.exit(str(error))
+    if not interactive:
+        return None
+    print("\nThe Size Matters armor is made from your own Ratchet & Clank: Size Matters disc image")
+    print("(PS2, Europe/Australia, .iso), and it was not found.")
+    while True:
+        answer = ask("Path of the disc image, or drag it in here (empty to go without the armor): ")
+        if not answer:
+            return None
+        try:
+            return open_sm(clean(answer), rc1)
+        except smdata.Missing as error:
+            print(f"  {error}")
 
 
 def choose_mods(patches):
@@ -413,6 +466,7 @@ def main():
     ap.add_argument("--patches", default=os.path.join(ROOT, "patches"), help="the folder with the patch files (default: patches/)")
     ap.add_argument("--rc2", help="Ratchet & Clank 2's data folder (rc2/ps3data of the Trilogy), for the mods that use it")
     ap.add_argument("--rc1", help="RC1's own data folder (rc1/ps3data next to the executable), for the mods that use it")
+    ap.add_argument("--sm", help="your Ratchet & Clank: Size Matters (PS2) disc image, for the armor")
     args = ap.parse_args()
 
     patches = load_patches(args.patches)
@@ -437,14 +491,19 @@ def main():
         rc2 = find_rc2(source, args.rc2, interactive)
         print(f"\nRatchet & Clank 2's data: {rc2.folder}" if rc2 else "\nRatchet & Clank 2's data: not used")
     rc1 = None
-    if any(patch.needs_rc1() for patch in chosen or patches):
+    if any(patch.needs_rc1() or patch.needs_sm() for patch in chosen or patches):
         rc1 = find_rc1(source, args.rc1)
         print(f"RC1's own data: {rc1.folder}" if rc1 else "RC1's own data: not found next to the executable (--rc1 FOLDER)")
-    available = [patch for patch in patches if (rc2 or not patch.needs_rc2()) and (rc1 or not patch.needs_rc1())]
+    sm = None
+    if rc1 and any(patch.needs_sm() for patch in chosen or patches):     # the armor takes a few bytes of RC1's own data too
+        sm = find_sm(source, args.sm, rc1, interactive)
+        print(f"Size Matters' disc image: {sm.folder}" if sm else "Size Matters' disc image: not used")
+    available = [patch for patch in patches if (rc2 or not patch.needs_rc2()) and (rc1 or not patch.needs_rc1())
+                 and (sm or not patch.needs_sm())]
     if chosen is not None:
         missing = [patch.title for patch in chosen if patch not in available]
         if missing:
-            sys.exit(f"{', '.join(missing)} need data that was not found (--rc2 FOLDER, --rc1 FOLDER)")
+            sys.exit(f"{', '.join(missing)} need data that was not found (--rc2 FOLDER, --rc1 FOLDER, --sm ISO)")
     else:
         if len(available) < len(patches):
             print("left out without it: " + ", ".join(patch.title for patch in patches if patch not in available))
@@ -457,7 +516,7 @@ def main():
         target = choose_target(source)
 
     try:
-        result = link(original, chosen, rc2, rc1)
+        result = link(original, chosen, rc2, rc1, sm)
     except ValueError as error:
         sys.exit(str(error))
     if not all(patch.applied(result) for patch in chosen) or any(patch.applied(result) for patch in patches if patch not in chosen and patch.records):

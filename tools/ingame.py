@@ -86,8 +86,20 @@ class Fifo:
         self.file.close()
 
 
+# --own-pad: RPCS3 runs with the input config OWN_CONFIG (Player 1 on the keyboard, the others on
+# nothing; the RC2 mods' tools/inputprofile.py writes it), and every press goes into the game through
+# the armor mod's test input (tools/armorpad.py): no pad device, no keys, so nothing else on the
+# machine (a game being played with the real controller) sees a press, and RPCS3 ignores the controller.
+OWN = False
+OWN_CONFIG = "Backport"
+
+
 def pad_node():
     """Where presses go: the controller's node, or tools/vpad.py's virtual pad."""
+    if OWN:
+        if os.path.exists(FIFO):
+            return Fifo()
+        sys.exit("no virtual pad (tools/ingame.py --restart --own-pad starts one)")
     if os.path.exists(PAD):
         return open(PAD, "wb", buffering=0)
     if os.path.exists(FIFO):
@@ -96,6 +108,9 @@ def pad_node():
 
 
 def press(*names, hold=0.15):
+    if OWN:
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "armorpad.py"), "+".join(names)], cwd=ROOT)
+        return
     pad = pad_node()
     try:
         def event(kind, code, value):
@@ -167,7 +182,7 @@ def restart(log, p2=False):
         subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "vpad.py"), "--p2"], cwd=ROOT,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         time.sleep(1)
-    if not os.path.exists(PAD):              # RPCS3 binds a pad only at boot: the virtual one must be there
+    if not OWN and not os.path.exists(PAD):  # RPCS3 binds a pad only at boot: the virtual one must be there
         say("no controller: tools/vpad.py stands in for it")
         subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "vpad.py")], cwd=ROOT,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -176,9 +191,10 @@ def restart(log, p2=False):
                 break
             time.sleep(0.25)
         time.sleep(1)
+    env = dict(os.environ, RPCS3_ARGS=f"--no-gui --input-config {OWN_CONFIG}") if OWN else None
     with open(log, "w") as out:
         subprocess.Popen([sys.executable, os.path.join(ROOT, "tools", "trace.py")], cwd=ROOT,
-                         stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+                         stdout=out, stderr=subprocess.STDOUT, start_new_session=True, env=env)
     for _ in range(120):
         if window():
             return
@@ -248,10 +264,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--restart", action="store_true")
     parser.add_argument("--no-mode", action="store_true")
+    parser.add_argument("--own-pad", action="store_true",
+                        help=f"never touch the real controller: RPCS3 with the input config {OWN_CONFIG}, presses through the armor mod's test input")
     parser.add_argument("--p2", action="store_true", help="with --restart: start Player 2's virtual pad too")
     parser.add_argument("--log", default=os.path.join(ROOT, "build", "trace.log"))
     parser.add_argument("--timeout", type=float, default=180)
     args = parser.parse_args()
+    global OWN
+    OWN = args.own_pad
     before = saves_state()
     if args.restart:
         back_up_saves()
